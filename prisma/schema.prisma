@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Clinic {
+  id          String        @id @default(cuid())
+  name        String
+  city        String
+  address     String
+  phone       String
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  doctors      Doctor[]
+  appointments Appointment[]
+
+  @@index([city])
+}
+
+model Doctor {
+  id         String      @id @default(cuid())
+  clinicId   String
+  name       String
+  speciality String
+  gender     String
+  bio        String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  timeSlots   TimeSlot[]
+  appointments Appointment[]
+
+  @@index([clinicId])
+  @@index([speciality])
+}
+
+model TimeSlot {
+  id        String   @id @default(cuid())
+  doctorId  String
+  date      DateTime
+  startTime String
+  endTime   String
+  isBooked  Boolean  @default(false)
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, date])
+  @@unique([doctorId, date, startTime])
+}
+
+model Appointment {
+  id           String    @id @default(cuid())
+  clinicId     String
+  doctorId     String
+  patientName  String
+  patientPhone String
+  patientEmail String
+  date         DateTime
+  startTime    String
+  status       String    @default("CONFIRMED")
+  createdAt    DateTime  @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
+  @@index([doctorId, date])
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
